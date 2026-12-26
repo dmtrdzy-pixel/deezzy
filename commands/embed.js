@@ -1,16 +1,26 @@
-import { EmbedBuilder, PermissionFlagsBits } from "discord.js";
-import { createPrefixCommand, requirePermissions } from "../lib/prefix-command-utils.js";
+import { PermissionFlagsBits } from "discord.js";
+import { createPrefixCommand } from "../lib/prefix-command-utils.js";
+import { startEmbedBuilder } from "../lib/embed-builder.js";
 
-export default createPrefixCommand("embed", async (message, args) => {
-  if (!await requirePermissions(
-    message,
-    PermissionFlagsBits.ManageMessages,
-    [PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks],
-  )) return;
-  const content = args.join(" ").trim();
-  if (!content) return message.reply("❌ Utilisation : +embed <message>");
-  return message.channel.send({
-    embeds: [new EmbedBuilder().setColor("#3498DB").setDescription(content.slice(0, 4096))],
-    allowedMentions: { parse: [] },
-  });
+export default createPrefixCommand("embed", async (message) => {
+  if (!message.guild || !message.member) {
+    await message.reply("Cette commande doit être utilisée dans un serveur.");
+    return false;
+  }
+
+  if (!message.member.permissions.has(PermissionFlagsBits.Administrator)) {
+    try {
+      await message.author.send(
+        "Vous n'avez pas les permissions pour utiliser cette commande.",
+      );
+    } catch {
+      await message.reply(
+        "Vous n'avez pas les permissions pour utiliser cette commande.",
+      );
+    }
+    return false;
+  }
+
+  await startEmbedBuilder(message);
+  return true;
 });
